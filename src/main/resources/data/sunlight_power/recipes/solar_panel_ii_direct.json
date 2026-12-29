@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "sunlight_power:solar_panel_ii",
+  "pattern": ["CCC", "IDI", "III"],
+  "key": {
+    "C": {"item": "minecraft:copper_ingot"},
+    "I": {"item": "minecraft:iron_ingot"},
+    "D": {"item": "minecraft:daylight_detector"}
+  },
+  "result": {"item": "sunlight_power:solar_panel_ii", "count": 1}
+}

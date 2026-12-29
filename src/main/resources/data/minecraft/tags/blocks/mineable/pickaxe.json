@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "sunlight_power:solar_panel"
+    "sunlight_power:solar_panel",
+    "sunlight_power:solar_panel_green",
+    "sunlight_power:solar_panel_red",
+    "sunlight_power:solar_panel_orange",
+    "sunlight_power:solar_panel_gold"
   ]
 }

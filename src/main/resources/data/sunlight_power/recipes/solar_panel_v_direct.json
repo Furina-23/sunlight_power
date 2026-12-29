@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "sunlight_power:solar_panel_v",
+  "pattern": ["AAA", "QDQ", "III"],
+  "key": {
+    "A": {"item": "minecraft:gold_ingot"},
+    "Q": {"item": "minecraft:quartz"},
+    "D": {"item": "minecraft:daylight_detector"},
+    "I": {"item": "minecraft:iron_ingot"}
+  },
+  "result": {"item": "sunlight_power:solar_panel_v", "count": 1}
+}

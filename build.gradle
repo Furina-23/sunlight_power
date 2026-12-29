@@ -15,6 +15,10 @@ plugins {
 
 apply plugin: 'fabric-loom'
 
+base {
+	archivesName.set("${project.name}-fabric-${project.minecraft_version}")
+}
+
 repositories {
 	maven { url = 'https://maven.teamresourceful.com/repository/maven-public/' }
 }
@@ -36,10 +40,11 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// Fabric Energy API is loaded through an optional compatibility entry point.
-	modCompileOnly "teamreborn:energy:${project.energy_version}"
+	// Make Energy available in development and let Loom nest the original mod JAR for distribution.
+	def teamRebornEnergy = "teamreborn:energy:${project.energy_version}"
+	modImplementation teamRebornEnergy
+	include teamRebornEnergy
 	modCompileOnly "appeng:appliedenergistics2-fabric:${project.ae2_version}"
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 	// Loom does not expose Minecraft's Gson library to the plain JUnit source set.
@@ -47,11 +52,11 @@ dependencies {
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def modProperties = [version: project.version, energy_version: project.energy_version]
+	inputs.properties modProperties
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand modProperties
 	}
 }
 

@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import team.reborn.energy.api.EnergyStorage;
 
-/** Fabric Energy API 兼容层，仅在 team_reborn_energy 存在时由入口调用。 */
+/** 通过内置的 Team Reborn Energy 提供 Fabric 能量接口。 */
 public final class FabricEnergyCompat {
     private FabricEnergyCompat() {
     }
@@ -25,24 +25,27 @@ public final class FabricEnergyCompat {
         if (side == Direction.UP || amount <= 0 || panel.getLevel() == null) return 0;
         BlockEntity target = panel.getLevel().getBlockEntity(panel.getBlockPos().relative(side));
         if (target == null) return 0;
-        EnergyStorage storage = EnergyStorage.SIDED.find(panel.getLevel(), panel.getBlockPos().relative(side),
-                side.getOpposite());
-        if (storage == null || !storage.supportsInsertion()) return 0;
-        return panel.getEnergyBuffer().transferTo(side.ordinal(), panel.getLevel().getGameTime(), amount,
-                SunlightPower.CONFIG.maxOutputPerSide, storage::insert);
+        long gameTime = panel.getLevel().getGameTime();
+        EnergyStorage storage = EnergyStorage.SIDED.find(panel.getLevel(), target.getBlockPos(),
+                target.getBlockState(), target, side.getOpposite());
+        if (storage == null) return LegacyRefinedStorageCompat.transfer(panel, target, side, gameTime, amount);
+        if (!storage.supportsInsertion()) return 0;
+        return panel.getEnergyBuffer().transferTo(side.ordinal(), gameTime, amount,
+                panel.getMaxOutputPerSide(), storage::insert);
     }
 
     public static long chargeItem(SolarPanelBlockEntity panel, long amount) {
         ContainerItemContext context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(panel, null).getSlot(0));
         EnergyStorage storage = context.find(EnergyStorage.ITEM);
-        if (storage == null || !storage.supportsInsertion()) return 0;
-        return panel.getEnergyBuffer().transferToItem(Math.min(amount, SunlightPower.CONFIG.chargingSlotRate),
-                storage::insert);
+        long offered = Math.min(amount, SunlightPower.CONFIG.chargingSlotRate);
+        if (storage == null) return LegacyRefinedStorageCompat.chargeItem(panel, offered);
+        if (!storage.supportsInsertion()) return 0;
+        return panel.getEnergyBuffer().transferToItem(offered, storage::insert);
     }
 
     public static boolean canChargeItem(ItemStack stack) {
         EnergyStorage storage = EnergyStorage.ITEM.find(stack, ContainerItemContext.withConstant(stack));
-        return storage != null && storage.supportsInsertion();
+        return storage != null ? storage.supportsInsertion() : LegacyRefinedStorageCompat.canChargeItem(stack);
     }
 
     private static final class PanelEnergyStorage implements EnergyStorage {
@@ -62,7 +65,7 @@ public final class FabricEnergyCompat {
             // Unsided lookups share the bottom-side budget rather than bypassing side limits.
             int channel = side == null ? Direction.DOWN.ordinal() : side.ordinal();
             return panel.getEnergyBuffer().extract(channel, panel.getLevel().getGameTime(), maxAmount,
-                    SunlightPower.CONFIG.maxOutputPerSide, transaction);
+                    panel.getMaxOutputPerSide(), transaction);
         }
 
         @Override public long getAmount() { return panel.getEnergy(); }

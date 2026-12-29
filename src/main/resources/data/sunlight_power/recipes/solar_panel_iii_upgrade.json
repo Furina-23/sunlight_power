@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "sunlight_power:solar_panel_iii",
+  "pattern": ["GRG", "GPG", "III"],
+  "key": {
+    "G": {"item": "minecraft:glass_pane"},
+    "R": {"item": "minecraft:redstone"},
+    "P": {"item": "sunlight_power:solar_panel_ii"},
+    "I": {"item": "minecraft:iron_ingot"}
+  },
+  "result": {"item": "sunlight_power:solar_panel_iii", "count": 1}
+}

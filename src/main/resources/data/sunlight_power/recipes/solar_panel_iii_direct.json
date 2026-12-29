@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "sunlight_power:solar_panel_iii",
+  "pattern": ["RRR", "IDI", "III"],
+  "key": {
+    "R": {"item": "minecraft:redstone"},
+    "I": {"item": "minecraft:iron_ingot"},
+    "D": {"item": "minecraft:daylight_detector"}
+  },
+  "result": {"item": "sunlight_power:solar_panel_iii", "count": 1}
+}

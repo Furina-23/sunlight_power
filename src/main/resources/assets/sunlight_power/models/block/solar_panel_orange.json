@@ -1,0 +1,6 @@
+{
+  "parent": "sunlight_power:block/solar_panel",
+  "textures": {
+    "top": "sunlight_power:block/solar_panel_slab_top_orange"
+  }
+}

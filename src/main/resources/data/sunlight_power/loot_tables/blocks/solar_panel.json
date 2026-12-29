@@ -3,7 +3,7 @@
   "pools": [
     {
       "rolls": 1,
-      "entries": [{"type": "minecraft:item", "name": "sunlight_power:solar_panel"}],
+      "entries": [{"type": "minecraft:item", "name": "sunlight_power:solar_panel_i"}],
       "conditions": [{"condition": "minecraft:survives_explosion"}]
     }
   ]

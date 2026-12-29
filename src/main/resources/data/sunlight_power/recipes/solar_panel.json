@@ -6,5 +6,5 @@
     "I": {"item": "minecraft:iron_ingot"},
     "S": {"item": "minecraft:daylight_detector"}
   },
-  "result": {"item": "sunlight_power:solar_panel", "count": 1}
+  "result": {"item": "sunlight_power:solar_panel_i", "count": 1}
 }

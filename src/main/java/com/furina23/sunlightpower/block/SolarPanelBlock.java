@@ -2,6 +2,7 @@ package com.furina23.sunlightpower.block;
 
 import com.furina23.sunlightpower.SunlightPower;
 import com.furina23.sunlightpower.block.entity.SolarPanelBlockEntity;
+import com.furina23.sunlightpower.logic.SolarPanelTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,9 +24,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class SolarPanelBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Shapes.box(0, 0, 0, 1, 6 / 16.0, 1);
+    private final SolarPanelTier tier;
 
-    public SolarPanelBlock(BlockBehaviour.Properties properties) {
+    public SolarPanelBlock(SolarPanelTier tier, BlockBehaviour.Properties properties) {
         super(properties);
+        this.tier = tier;
+    }
+
+    public SolarPanelTier tier() {
+        return tier;
     }
 
     @Override

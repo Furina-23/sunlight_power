@@ -108,7 +108,7 @@ public final class Ae2Compat {
                     .setInWorldNode(true)
                     .setIdlePowerUsage(0)
                     .setExposedOnSides(EnumSet.complementOf(EnumSet.of(Direction.UP)))
-                    .setVisualRepresentation(SunlightPower.SOLAR_PANEL)
+                    .setVisualRepresentation(panel.getBlockState().getBlock())
                     // AE2 pulls energy through this service; there is no separate push-transfer path.
                     .addService(IAEPowerStorage.class, storage);
         }
@@ -178,7 +178,7 @@ public final class Ae2Compat {
             double deliveredAe = quote.aePower();
             if (mode == Actionable.MODULATE) {
                 long extracted = energy.extract(SolarEnergyBuffer.AE2_CHANNEL, gameTime, quote.storedUnits(),
-                        SunlightPower.CONFIG.maxOutputPerSide, null);
+                        panel.getMaxOutputPerSide(), null);
                 deliveredAe = Math.min(deliveredAe, PowerUnits.TR.convertTo(PowerUnits.AE, extracted));
             }
             availability.onExtraction(requestedAe, deliveredAe, mode == Actionable.SIMULATE);
@@ -188,7 +188,7 @@ public final class Ae2Compat {
         private long availableOutput() {
             if (panel.getLevel() == null) return 0;
             return panel.getEnergyBuffer().getAvailableOutput(SolarEnergyBuffer.AE2_CHANNEL,
-                    panel.getLevel().getGameTime(), SunlightPower.CONFIG.maxOutputPerSide);
+                    panel.getLevel().getGameTime(), panel.getMaxOutputPerSide());
         }
 
         @Override public double injectAEPower(double amount, Actionable mode) { return amount; }

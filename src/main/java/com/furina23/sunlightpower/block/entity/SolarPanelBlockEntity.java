@@ -1,8 +1,10 @@
 package com.furina23.sunlightpower.block.entity;
 
 import com.furina23.sunlightpower.SunlightPower;
-import com.furina23.sunlightpower.logic.SolarGeneration;
+import com.furina23.sunlightpower.block.SolarPanelBlock;
 import com.furina23.sunlightpower.logic.SolarEnergyBuffer;
+import com.furina23.sunlightpower.logic.SolarGeneration;
+import com.furina23.sunlightpower.logic.SolarPanelTier;
 import com.furina23.sunlightpower.menu.SolarPanelMenu;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.core.BlockPos;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class SolarPanelBlockEntity extends BlockEntity implements Container, ExtendedScreenHandlerFactory {
+    private final SolarPanelTier tier;
     private final SolarEnergyBuffer energy = new SolarEnergyBuffer(this::setChanged);
     private long currentGeneration;
     private ItemStack chargingStack = ItemStack.EMPTY;
@@ -29,61 +32,40 @@ public final class SolarPanelBlockEntity extends BlockEntity implements Containe
 
     public SolarPanelBlockEntity(BlockPos pos, BlockState state) {
         super(SunlightPower.SOLAR_PANEL_ENTITY, pos, state);
+        this.tier = ((SolarPanelBlock) state.getBlock()).tier();
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SolarPanelBlockEntity panel) {
         panel.tickServer(level);
     }
 
-private void tickServer(Level level) {
-    long generated;
-
-    if (level.dimension().equals(Level.OVERWORLD)) {
-        // 主世界：沿用原有发电规则
-        boolean skyVisible = level.canSeeSky(worldPosition.above())
-                && level.getBlockState(worldPosition.above()).isAir();
-
-        generated = SolarGeneration.calculate(
-                level.getDayTime(),
-                skyVisible,
-                level.isRaining(),
-                level.isThundering(),
-                SunlightPower.CONFIG.generationPerTick,
-                SunlightPower.CONFIG.rainMultiplier,
-                SunlightPower.CONFIG.thunderMultiplier
-        );
-    } else {
-        // 非主世界：始终发电，固定 25% 效率
-        generated = SolarGeneration.calculateOtherDimension(
-                SunlightPower.CONFIG.generationPerTick
-        );
-    }
-
-    currentGeneration = generated;
-    energy.addGeneration(generated, getCapacity());
-
-    if (getEnergy() > 0) {
-        SunlightPower.chargeSlot(
-                this,
-                Math.min(SunlightPower.CONFIG.chargingSlotRate, getEnergy())
-        );
-
-        for (Direction direction : Direction.values()) {
-            if (direction == Direction.UP) {
-                continue;
-            }
-
-            SunlightPower.transferToFabric(
-                    this,
-                    direction,
-                    Math.min(SunlightPower.CONFIG.maxOutputPerSide, getEnergy())
-            );
+    private void tickServer(Level level) {
+        long peak = getPeakGeneration();
+        if (level.dimension().equals(Level.OVERWORLD)) {
+            boolean skyVisible = level.canSeeSky(worldPosition.above())
+                    && level.getBlockState(worldPosition.above()).isAir();
+            currentGeneration = SolarGeneration.calculate(level.getDayTime(), skyVisible, level.isRaining(),
+                    level.isThundering(), peak, SunlightPower.CONFIG.rainMultiplier,
+                    SunlightPower.CONFIG.thunderMultiplier);
+        } else {
+            currentGeneration = SolarGeneration.calculateOtherDimension(peak);
         }
+        energy.addGeneration(currentGeneration, getCapacity());
+
+        if (getEnergy() > 0) {
+            SunlightPower.chargeSlot(this, Math.min(SunlightPower.CONFIG.chargingSlotRate, getEnergy()));
+            long sideLimit = getMaxOutputPerSide();
+            for (Direction direction : Direction.values()) {
+                if (direction != Direction.UP) {
+                    SunlightPower.transferToFabric(this, direction, Math.min(sideLimit, getEnergy()));
+                }
+            }
+        }
+
+        SunlightPower.tickAe2(this);
+        interactionRequested = false;
     }
 
-    SunlightPower.tickAe2(this);
-    interactionRequested = false;
-}
     public long getEnergy() {
         return energy.getAmount();
     }
@@ -97,7 +79,15 @@ private void tickServer(Level level) {
     }
 
     public long getCapacity() {
-        return SunlightPower.CONFIG.capacity;
+        return tier.scale(SunlightPower.CONFIG.capacity);
+    }
+
+    public long getPeakGeneration() {
+        return tier.scale(SunlightPower.CONFIG.generationPerTick);
+    }
+
+    public long getMaxOutputPerSide() {
+        return tier.scale(SunlightPower.CONFIG.maxOutputPerSide);
     }
 
     public void setEnergy(long value) {
@@ -115,6 +105,11 @@ private void tickServer(Level level) {
 
     @Override
     public int getContainerSize() {
+        return 1;
+    }
+
+    @Override
+    public int getMaxStackSize() {
         return 1;
     }
 
@@ -170,12 +165,12 @@ private void tickServer(Level level) {
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == 0 && stack.getCount() == 1 && SunlightPower.canChargeItem(stack);
+        return slot == 0 && SunlightPower.canChargeItem(stack);
     }
 
     @Override
     public Component getDisplayName() {
-        return Component.translatable("block.sunlight_power.solar_panel");
+        return getBlockState().getBlock().getName();
     }
 
     @Override

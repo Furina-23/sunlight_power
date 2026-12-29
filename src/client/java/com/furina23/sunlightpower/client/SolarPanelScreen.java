@@ -14,9 +14,12 @@ public final class SolarPanelScreen extends AbstractContainerScreen<SolarPanelMe
     private static final int GAUGE_WIDTH = 18;
     private static final int GAUGE_HEIGHT = 50;
     private static final int GAUGE_INNER_HEIGHT = 48;
-    private static final int SUN_X = 120;
-    private static final int ENERGY_X = 150;
-    private static final int GAUGE_Y = 40;
+    // Keep the upper-right corner and right edge clear for inventory sorting controls.
+    private static final int SUN_X = 114;
+    private static final int ENERGY_X = 138;
+    private static final int GAUGE_Y = 32;
+    private static final int TITLE_MAX_WIDTH = 108;
+    private static final int CHARGE_LABEL_X = SolarPanelMenu.CHARGE_SLOT_X + 22;
 
     public SolarPanelScreen(SolarPanelMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -30,7 +33,8 @@ public final class SolarPanelScreen extends AbstractContainerScreen<SolarPanelMe
         drawGauge(graphics, SUN_X, 32, intensity(), mouseX, mouseY);
         drawGauge(graphics, ENERGY_X, 0, menu.capacity() > 0
                 ? (double) menu.energy() / menu.capacity() : 0, mouseX, mouseY);
-        graphics.blit(ELEMENTS, leftPos + 150, topPos + 8, 18, 18, 18, 18);
+        graphics.blit(ELEMENTS, leftPos + SolarPanelMenu.CHARGE_SLOT_X - 1,
+                topPos + SolarPanelMenu.CHARGE_SLOT_Y - 1, 18, 18, 18, 18);
     }
 
     private void drawGauge(GuiGraphics graphics, int x, int sourceX, double fraction, int mouseX, int mouseY) {
@@ -61,7 +65,12 @@ public final class SolarPanelScreen extends AbstractContainerScreen<SolarPanelMe
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 4, 0x404040, false);
+        float titleScale = Math.min(1f, (float) TITLE_MAX_WIDTH / Math.max(1, font.width(title)));
+        graphics.pose().pushPose();
+        graphics.pose().translate(8, 4, 0);
+        graphics.pose().scale(titleScale, titleScale, 1);
+        graphics.drawString(font, title, 0, 0, 0x404040, false);
+        graphics.pose().popPose();
         graphics.drawString(font, playerInventoryTitle, 8, imageHeight - 94, 0x404040, false);
         graphics.pose().pushPose();
         graphics.pose().translate(8, 14, 0);
@@ -73,10 +82,10 @@ public final class SolarPanelScreen extends AbstractContainerScreen<SolarPanelMe
                 Math.round(100 * intensity())), 0, 30, 0x404040, false);
         graphics.pose().popPose();
         graphics.drawString(font, Component.translatable("gui.sunlight_power.charging_slot"),
-                8, 60, 0x404040, false);
-        graphics.drawString(font, Component.translatable(menu.getSlot(0).hasItem()
+                CHARGE_LABEL_X, 60, 0x404040, false);
+        graphics.drawString(font, Component.translatable(menu.getSlot(SolarPanelMenu.CHARGE_SLOT).hasItem()
                         ? "gui.sunlight_power.charging_occupied" : "gui.sunlight_power.charging_empty"),
-                8, 72, 0x606060, false);
+                CHARGE_LABEL_X, 72, 0x606060, false);
     }
 
     @Override
@@ -85,7 +94,7 @@ public final class SolarPanelScreen extends AbstractContainerScreen<SolarPanelMe
         super.render(graphics, mouseX, mouseY, delta);
         renderTooltip(graphics, mouseX, mouseY);
         if (menu.getCarried().isEmpty()) {
-            if (hoveredSlot == menu.getSlot(0) && !hoveredSlot.hasItem()) {
+            if (hoveredSlot == menu.getSlot(SolarPanelMenu.CHARGE_SLOT) && !hoveredSlot.hasItem()) {
                 graphics.renderTooltip(font, Component.translatable("gui.sunlight_power.charging_hint"),
                         mouseX, mouseY);
             } else if (isGaugeHovered(ENERGY_X, mouseX, mouseY)) {
